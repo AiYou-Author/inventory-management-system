@@ -1,0 +1,32 @@
+{
+  "appId": "com.hscl.inventory",
+  "productName": "恒升辰龙库存管理",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "dist-electron/**/*"
+  ],
+  "extraResources": [
+    {
+      "from": "origin_data",
+      "to": "origin_data"
+    }
+  ],
+  "mac": {
+    "target": ["dmg"],
+    "icon": null
+  },
+  "win": {
+    "target": ["nsis"],
+    "icon": null
+  },
+  "linux": {
+    "target": ["AppImage"]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true
+  }
+}

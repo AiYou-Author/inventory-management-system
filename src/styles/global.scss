@@ -1,0 +1,97 @@
+:root {
+  --primary-color: #FACC15;
+  --primary-light: #FEF9C3;
+  --primary-dark: #CA8A04;
+  --bg-color: #F8F9FA;
+  --card-bg: #FFFFFF;
+  --text-primary: #1F2937;
+  --text-secondary: #6B7280;
+  --text-muted: #9CA3AF;
+  --border-color: #E5E7EB;
+  --success-color: #10B981;
+  --danger-color: #EF4444;
+  --warning-color: #F59E0B;
+  --sidebar-width: 220px;
+  --header-height: 60px;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+// Element Plus overrides
+.el-button--primary {
+  --el-button-bg-color: var(--primary-color);
+  --el-button-border-color: var(--primary-color);
+  --el-button-hover-bg-color: var(--primary-dark);
+  --el-button-hover-border-color: var(--primary-dark);
+  --el-button-text-color: var(--text-primary);
+  --el-button-hover-text-color: var(--text-primary);
+  font-weight: 500;
+}
+
+.el-table {
+  --el-table-border-color: var(--border-color);
+  --el-table-header-bg-color: #F9FAFB;
+  border-radius: var(--radius-sm);
+
+  .el-table__cell .cell {
+    white-space: nowrap !important;
+    word-break: normal !important;
+  }
+
+  .el-table__header table,
+  .el-table__body table {
+    table-layout: auto !important;
+  }
+
+  .el-table__body-wrapper {
+    overflow-x: auto;
+  }
+}
+
+.el-card {
+  border-radius: var(--radius);
+  border: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.el-dialog {
+  border-radius: var(--radius);
+}
+
+.page-container {
+  padding: 24px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+}
