@@ -289,6 +289,96 @@ function getTypeTag(type: string) {
   }
   return map[type] || 'info'
 }
+
+// Records drawer
+const recordsDrawerVisible = ref(false)
+const recordsProduct = ref<any>(null)
+const recordsTab = ref('inbound')
+const recordsLoading = ref(false)
+const inboundRecords = ref<any[]>([])
+const outboundRecords = ref<any[]>([])
+
+async function handleViewRecords(row: any) {
+  recordsProduct.value = row
+  recordsTab.value = 'inbound'
+  recordsDrawerVisible.value = true
+  await loadRecords(row.id)
+}
+
+async function loadRecords(productId: number) {
+  recordsLoading.value = true
+  try {
+    const [inRes, outRes] = await Promise.all([
+      window.electronAPI.getInboundRecords({ product_id: productId, limit: 500 }),
+      window.electronAPI.getOutboundRecords({ product_id: productId, limit: 500 })
+    ])
+    inboundRecords.value = inRes.records
+    outboundRecords.value = outRes.records
+  } catch {
+    ElMessage.error('加载出入库记录失败')
+  } finally {
+    recordsLoading.value = false
+  }
+}
+
+// Edit record in drawer
+const recordDialogVisible = ref(false)
+const editingRecordType = ref<'inbound' | 'outbound'>('inbound')
+const editingRecordData = ref<any>(null)
+const recordForm = ref({
+  date: '',
+  quantity: 0,
+  unit_price: 0,
+  area: 0,
+  amount: 0,
+  remark: '',
+  operator: ''
+})
+
+function handleEditRecord(row: any, type: 'inbound' | 'outbound') {
+  editingRecordType.value = type
+  editingRecordData.value = row
+  recordForm.value = {
+    date: row.date,
+    quantity: row.quantity,
+    unit_price: row.unit_price,
+    area: row.area,
+    amount: row.amount,
+    remark: row.remark || '',
+    operator: row.operator || ''
+  }
+  recordDialogVisible.value = true
+}
+
+function recalcRecordAmount() {
+  recordForm.value.amount = recordForm.value.unit_price * recordForm.value.area
+}
+
+async function submitRecordEdit() {
+  if (recordForm.value.quantity <= 0) {
+    ElMessage.warning('数量必须大于0')
+    return
+  }
+  try {
+    const data = {
+      ...editingRecordData.value,
+      ...recordForm.value
+    }
+    if (editingRecordType.value === 'inbound') {
+      await window.electronAPI.updateInbound(editingRecordData.value.id, data)
+    } else {
+      await window.electronAPI.updateOutbound(editingRecordData.value.id, data)
+    }
+    ElMessage.success('更新成功')
+    recordDialogVisible.value = false
+    if (recordsProduct.value) {
+      await loadRecords(recordsProduct.value.id)
+      loadData()
+    }
+  } catch {
+    ElMessage.error('更新失败')
+  }
+}
 </script>
 
 <template>
@@ -332,8 +422,9 @@ function getTypeTag(type: string) {
       <el-table-column prop="unit" label="单位" min-width="60" />
       <el-table-column prop="history_stock" label="历史库存" min-width="90" />
       <el-table-column prop="safe_stock" label="安全库存" min-width="90" />
-      <el-table-column label="操作" width="140" fixed="right">
+      <el-table-column label="操作" width="190" fixed="right">
         <template #default="{ row }">
+          <el-button size="small" text type="primary" @click="handleViewRecords(row)">记录</el-button>
           <el-button size="small" text type="primary" @click="handleEdit(row)">编辑</el-button>
           <el-button size="small" text type="danger" @click="handleDelete(row)">删除</el-button>
         </template>
@@ -448,6 +539,83 @@ function getTypeTag(type: string) {
       <template #footer>
         <el-button @click="batchSubstrateVisible = false">取消</el-button>
         <el-button type="primary" @click="submitBatchSubstrate">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- Records Drawer -->
+    <el-drawer v-model="recordsDrawerVisible" :title="`出入库记录 — ${recordsProduct?.name || ''}`" size="750px">
+      <el-tabs v-model="recordsTab">
+        <el-tab-pane label="入库记录" name="inbound">
+          <el-table :data="inboundRecords" size="small" v-loading="recordsLoading" @row-dblclick="(row: any) => handleEditRecord(row, 'inbound')" style="cursor: pointer">
+            <el-table-column prop="date" label="日期" width="100" />
+            <el-table-column prop="spec" label="规格" width="120" />
+            <el-table-column prop="quantity" label="数量" width="70" />
+            <el-table-column prop="unit" label="单位" width="50" />
+            <el-table-column prop="unit_price" label="单价" width="70" />
+            <el-table-column prop="area" label="平米" width="70" />
+            <el-table-column prop="amount" label="金额" width="90">
+              <template #default="{ row }">
+                {{ row.amount ? `¥${row.amount.toFixed(2)}` : '-' }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="operator" label="负责人" width="80" />
+            <el-table-column prop="remark" label="备注" min-width="100" />
+          </el-table>
+          <el-empty v-if="!recordsLoading && inboundRecords.length === 0" description="暂无入库记录" />
+        </el-tab-pane>
+        <el-tab-pane label="出库记录" name="outbound">
+          <el-table :data="outboundRecords" size="small" v-loading="recordsLoading" @row-dblclick="(row: any) => handleEditRecord(row, 'outbound')" style="cursor: pointer">
+            <el-table-column prop="date" label="日期" width="100" />
+            <el-table-column prop="spec" label="规格" width="120" />
+            <el-table-column prop="quantity" label="数量" width="70" />
+            <el-table-column prop="unit" label="单位" width="50" />
+            <el-table-column prop="unit_price" label="单价" width="70" />
+            <el-table-column prop="area" label="平米" width="70" />
+            <el-table-column prop="amount" label="金额" width="90">
+              <template #default="{ row }">
+                {{ row.amount ? `¥${row.amount.toFixed(2)}` : '-' }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="operator" label="负责人" width="80" />
+            <el-table-column prop="remark" label="备注" min-width="100" />
+          </el-table>
+          <el-empty v-if="!recordsLoading && outboundRecords.length === 0" description="暂无出库记录" />
+        </el-tab-pane>
+      </el-tabs>
+    </el-drawer>
+
+    <!-- Edit Record Dialog -->
+    <el-dialog v-model="recordDialogVisible" :title="editingRecordType === 'inbound' ? '编辑入库记录' : '编辑出库记录'" width="480px">
+      <el-form :model="recordForm" label-width="70px">
+        <el-form-item label="日期" required>
+          <el-input v-model="recordForm.date" type="date" style="width: 100%" />
+        </el-form-item>
+        <div style="display: flex; gap: 12px;">
+          <el-form-item label="数量" required style="flex: 1">
+            <el-input-number v-model="recordForm.quantity" :min="0" :precision="2" style="width: 100%" @change="recalcRecordAmount" />
+          </el-form-item>
+          <el-form-item label="单价" style="flex: 1">
+            <el-input-number v-model="recordForm.unit_price" :min="0" :precision="2" style="width: 100%" @change="recalcRecordAmount" />
+          </el-form-item>
+        </div>
+        <div style="display: flex; gap: 12px;">
+          <el-form-item label="平米" style="flex: 1">
+            <el-input-number v-model="recordForm.area" :min="0" :precision="4" style="width: 100%" @change="recalcRecordAmount" />
+          </el-form-item>
+          <el-form-item label="金额" style="flex: 1">
+            <el-input-number v-model="recordForm.amount" :min="0" :precision="2" style="width: 100%" />
+          </el-form-item>
+        </div>
+        <el-form-item label="负责人">
+          <el-input v-model="recordForm.operator" placeholder="负责人" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="recordForm.remark" type="textarea" :rows="2" placeholder="备注" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="recordDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitRecordEdit">确定</el-button>
       </template>
     </el-dialog>
   </div>

@@ -7,6 +7,10 @@ export function registerInboundHandlers(db: Database.Database) {
     let sql = 'SELECT * FROM inbound WHERE 1=1'
     const bindings: any[] = []
 
+    if (params?.product_id) {
+      sql += ' AND product_id = ?'
+      bindings.push(params.product_id)
+    }
     if (params?.product_type) {
       sql += ' AND product_type = ?'
       bindings.push(params.product_type)
@@ -39,6 +43,10 @@ export function registerInboundHandlers(db: Database.Database) {
 
     let countSql = 'SELECT COUNT(*) as total FROM inbound WHERE 1=1'
     const countBindings: any[] = []
+    if (params?.product_id) {
+      countSql += ' AND product_id = ?'
+      countBindings.push(params.product_id)
+    }
     if (params?.product_type) {
       countSql += ' AND product_type = ?'
       countBindings.push(params.product_type)
